@@ -241,6 +241,218 @@
             <figcaption id="chart-caption" class="chart-caption">Showing next 24 hours of air temperature.</figcaption>
           </figure>
         </article>
+        <!-- AI Plant Health Scanner (SIH Integration) -->
+        <article class="card" id="ai-scanner-card" style="margin-top: 1.25rem;">
+          <header class="card-header" style="flex-wrap: wrap; gap: 0.75rem;">
+            <div>
+              <h2>AI Plant Health Scanner</h2>
+              <p class="card-subtitle">Scan a leaf using your camera or upload a photo for AI disease detection</p>
+            </div>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+              <button type="button" id="btn-scan-plant" class="btn btn-primary btn-sm">Scan Plant (Camera)</button>
+              <button type="button" id="btn-upload-plant" class="btn btn-secondary btn-sm">Upload Plant Image</button>
+              <input type="file" id="input-plant-file" accept="image/*" hidden>
+            </div>
+          </header>
+
+          <!-- Live Camera Preview -->
+          <div id="camera-panel" hidden style="margin-top: 1rem; text-align: center;">
+            <video id="camera-video" autoplay playsinline style="width: 100%; max-width: 480px; border-radius: 12px; background: #000;"></video>
+            <canvas id="camera-canvas" hidden></canvas>
+            <div style="margin-top: 0.75rem; display: flex; gap: 0.5rem; justify-content: center;">
+              <button type="button" id="btn-capture-photo" class="btn btn-primary btn-sm">Capture Photo</button>
+              <button type="button" id="btn-close-camera" class="btn btn-secondary btn-sm">Cancel</button>
+            </div>
+          </div>
+
+          <!-- Selected Image Preview + Analyze Button -->
+          <div id="preview-panel" hidden style="margin-top: 1rem; text-align: center;">
+            <img id="plant-preview-img" alt="Selected plant preview" style="max-width: 100%; max-height: 280px; border-radius: 12px; object-fit: contain; border: 1px solid rgba(255,255,255,0.12);">
+            <div style="margin-top: 0.75rem; display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap;">
+              <button type="button" id="btn-analyze-plant" class="btn btn-primary btn-sm">Analyze with AI</button>
+              <button type="button" id="btn-clear-plant" class="btn btn-secondary btn-sm">Clear</button>
+            </div>
+          </div>
+
+          <!-- Status / Error Message -->
+          <p id="ai-status-msg" hidden style="margin-top: 1rem; font-size: 0.95rem; opacity: 0.9;"></p>
+
+          <!-- AI Report Output -->
+          <div id="ai-report-panel" hidden style="margin-top: 1.25rem; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+              <h3 id="rep-plant-name" style="margin: 0;">—</h3>
+              <div style="display: flex; gap: 0.5rem; align-items: center;">
+                <span id="rep-confidence" class="badge badge-neutral">Confidence: —</span>
+                <span id="rep-status-badge" class="badge badge-neutral">—</span>
+              </div>
+            </div>
+            <p style="margin: 0.5rem 0;"><strong>Detected / Suspected Disease:</strong> <span id="rep-disease">—</span></p>
+            <p id="rep-notes" style="margin: 0.5rem 0; font-size: 0.9rem; opacity: 0.85;"></p>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-top: 1rem;">
+              <div><strong>Symptoms</strong><ul id="rep-symptoms" style="margin: 0.35rem 0 0 1.2rem; padding: 0;"></ul></div>
+              <div><strong>Possible Causes</strong><ul id="rep-causes" style="margin: 0.35rem 0 0 1.2rem; padding: 0;"></ul></div>
+              <div><strong>Recommended Treatment</strong><ul id="rep-treatment" style="margin: 0.35rem 0 0 1.2rem; padding: 0;"></ul></div>
+              <div><strong>Preventive Measures</strong><ul id="rep-prevention" style="margin: 0.35rem 0 0 1.2rem; padding: 0;"></ul></div>
+              <div><strong>Further Monitoring</strong><ul id="rep-monitoring" style="margin: 0.35rem 0 0 1.2rem; padding: 0;"></ul></div>
+            </div>
+          </div>
+        </article>
+
+        <script>
+          (function () {
+            const btnScan = document.getElementById('btn-scan-plant');
+            const btnUpload = document.getElementById('btn-upload-plant');
+            const inputFile = document.getElementById('input-plant-file');
+            const cameraPanel = document.getElementById('camera-panel');
+            const video = document.getElementById('camera-video');
+            const canvas = document.getElementById('camera-canvas');
+            const btnCapture = document.getElementById('btn-capture-photo');
+            const btnCloseCam = document.getElementById('btn-close-camera');
+            const previewPanel = document.getElementById('preview-panel');
+            const previewImg = document.getElementById('plant-preview-img');
+            const btnAnalyze = document.getElementById('btn-analyze-plant');
+            const btnClear = document.getElementById('btn-clear-plant');
+            const statusMsg = document.getElementById('ai-status-msg');
+            const reportPanel = document.getElementById('ai-report-panel');
+
+            let cameraStream = null;
+            let currentImageDataUrl = '';
+            let currentMimeType = 'image/jpeg';
+
+            function showStatus(text, isError) {
+              statusMsg.textContent = text;
+              statusMsg.style.color = isError ? '#ff7b7b' : '';
+              statusMsg.hidden = false;
+            }
+
+            function stopCamera() {
+              if (cameraStream) {
+                cameraStream.getTracks().forEach((t) => t.stop());
+                cameraStream = null;
+              }
+              cameraPanel.hidden = true;
+            }
+
+            function fillList(id, items) {
+              const ul = document.getElementById(id);
+              ul.innerHTML = '';
+              const list = Array.isArray(items) && items.length ? items : ['None noted'];
+              list.forEach((item) => {
+                const li = document.createElement('li');
+                li.textContent = item;
+                ul.appendChild(li);
+              });
+            }
+
+            btnScan.addEventListener('click', async () => {
+              reportPanel.hidden = true;
+              statusMsg.hidden = true;
+              if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showStatus('Camera access not supported in this browser. Please use "Upload Plant Image".', true);
+                return;
+              }
+              try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({
+                  video: { facingMode: { ideal: 'environment' } },
+                  audio: false
+                });
+                video.srcObject = cameraStream;
+                cameraPanel.hidden = false;
+              } catch (err) {
+                showStatus('Camera permission denied or unavailable. Please use "Upload Plant Image".', true);
+              }
+            });
+
+            btnCloseCam.addEventListener('click', stopCamera);
+
+            btnCapture.addEventListener('click', () => {
+              canvas.width = video.videoWidth || 640;
+              canvas.height = video.videoHeight || 480;
+              canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+              currentImageDataUrl = canvas.toDataURL('image/jpeg', 0.9);
+              currentMimeType = 'image/jpeg';
+              previewImg.src = currentImageDataUrl;
+              previewPanel.hidden = false;
+              stopCamera();
+            });
+
+            btnUpload.addEventListener('click', () => inputFile.click());
+
+            inputFile.addEventListener('change', () => {
+              const file = inputFile.files && inputFile.files[0];
+              if (!file) return;
+              reportPanel.hidden = true;
+              statusMsg.hidden = true;
+              currentMimeType = file.type || 'image/jpeg';
+              const reader = new FileReader();
+              reader.onload = (e) => {
+                currentImageDataUrl = e.target.result;
+                previewImg.src = currentImageDataUrl;
+                previewPanel.hidden = false;
+              };
+              reader.readAsDataURL(file);
+            });
+
+            btnClear.addEventListener('click', () => {
+              currentImageDataUrl = '';
+              inputFile.value = '';
+              previewPanel.hidden = true;
+              reportPanel.hidden = true;
+              statusMsg.hidden = true;
+            });
+
+            btnAnalyze.addEventListener('click', async () => {
+              if (!currentImageDataUrl) return;
+              btnAnalyze.disabled = true;
+              reportPanel.hidden = true;
+              showStatus('Analyzing plant image with AI… Please wait.', false);
+
+              const soilText = (document.getElementById('val-soil-moisture')?.textContent || '').replace('%', '').trim();
+              const soilMoisture = soilText && soilText !== '—' ? soilText : '';
+
+              try {
+                const res = await fetch('/api/analyze-plant', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    imageBase64: currentImageDataUrl,
+                    mimeType: currentMimeType,
+                    soilMoisture
+                  })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                  throw new Error(data.error || 'Analysis failed.');
+                }
+
+                const r = data.report || {};
+                document.getElementById('rep-plant-name').textContent = r.plant_name || 'Unknown Plant';
+                document.getElementById('rep-disease').textContent = r.detected_disease || 'None detected';
+                document.getElementById('rep-confidence').textContent = `Confidence: ${r.confidence_score ?? '—'}%`;
+                document.getElementById('rep-notes').textContent = r.notes || '';
+
+                const badge = document.getElementById('rep-status-badge');
+                const status = r.health_status || 'Unclear Image';
+                badge.textContent = status;
+                badge.className = 'badge ' + (status === 'Healthy' ? 'badge-ok' : status === 'Potentially Affected' ? 'badge-alert' : 'badge-warn');
+
+                fillList('rep-symptoms', r.symptoms);
+                fillList('rep-causes', r.possible_causes);
+                fillList('rep-treatment', r.recommended_treatment);
+                fillList('rep-prevention', r.preventive_measures);
+                fillList('rep-monitoring', r.further_monitoring);
+
+                statusMsg.hidden = true;
+                reportPanel.hidden = false;
+              } catch (err) {
+                showStatus('Error: ' + err.message, true);
+              } finally {
+                btnAnalyze.disabled = false;
+              }
+            });
+          })();
+        </script>
       </main>
 
       <footer class="app-footer">
