@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <script>
+    try {
+      const saved = localStorage.getItem('color-scheme');
+      if (saved === 'light' || saved === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch {}
+  </script>
+  <title>Dashboard | AgroPulse Smart Farming</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="js/providers.js"></script>
+  <script defer src="js/charts.js"></script>
+  <script defer src="js/common.js"></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to dashboard content</a>
+
+  <div class="command-shell">
+    <!-- Minimal Icon-Only Left Rail (Multi-Route Navigation) -->
+    <aside class="icon-rail" aria-label="Primary navigation">
+      <a href="/dashboard" class="rail-brand" title="AgroPulse">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22v-9" />
+            <path d="M12 13C12 7.5 16.5 4 21 4c0 4.5-3.5 9-9 9Z" />
+            <path d="M12 13C12 8.5 8 5 3 5c0 4.5 3.5 8 9 8Z" />
+          </svg>
+        </span>
+      </a>
+
+      <nav class="rail-nav" aria-label="Pages">
+        <a href="/dashboard" class="rail-btn is-active" aria-current="page" title="Dashboard" aria-label="Dashboard">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+        </a>
+
+        <a href="/risk" class="rail-btn" title="Farm Risk Center" aria-label="Farm Risk Center">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+            <path d="M12 8v4M12 16h.01" />
+          </svg>
+        </a>
+
+        <a href="/forecast" class="rail-btn" title="7-Day Forecast & Advisory" aria-label="Forecast and Advisory">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" />
+            <path d="M16 2v4M8 2v4M3 10h18" />
+          </svg>
+        </a>
+
+        <a href="/hardware" class="rail-btn" title="Hardware Node Setup" aria-label="Hardware Node Setup">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="4" y="4" width="16" height="16" rx="2" />
+            <rect x="9" y="9" width="6" height="6" />
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3" />
+          </svg>
+        </a>
+      </nav>
+
+      <div class="rail-footer">
+        <button type="button" id="btn-unit-toggle" class="rail-btn rail-text-btn" aria-pressed="false" title="Toggle °C / °F">°C</button>
+        <button type="button" id="btn-theme-toggle" class="rail-btn" aria-label="Toggle color theme" title="Toggle Theme">
+          <span class="theme-icon-light" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+          </span>
+          <span class="theme-icon-dark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />
+            </svg>
+          </span>
+        </button>
+        <button type="button" id="btn-refresh" class="rail-btn rail-btn-accent" aria-label="Refresh telemetry" title="Refresh Telemetry">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <path d="M21 3v6h-6" />
+          </svg>
+        </button>
+      </div>
+    </aside>
+
+    <div class="command-content">
+      <header class="command-header">
+        <div class="header-title-block">
+          <div class="title-row">
+            <h1 id="dashboard-title" tabindex="-1">Live Field Dashboard</h1>
+            <a href="/hardware" id="btn-source-badge" class="source-pill" style="text-decoration:none;">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="source-label">Weather API · Live</span>
+            </a>
+          </div>
+          <p class="location-line">
+            <strong id="location-name">Detecting device location…</strong>
+            <span aria-hidden="true">·</span>
+            <span id="location-coords" class="mono">Waiting for GPS</span>
+            <span aria-hidden="true">·</span>
+            <span id="location-elevation">Elevation: —</span>
+          </p>
+        </div>
+
+        <div class="header-actions-row">
+          <button type="button" id="btn-location" class="btn btn-secondary btn-sm">Change Location</button>
+          <div class="weather-summary-chip">
+            <span id="weather-condition-icon" class="condition-icon" aria-hidden="true">⛅</span>
+            <div>
+              <p id="weather-condition-text" class="condition-label">Loading…</p>
+              <p id="last-updated" class="updated-time">Last synced: —</p>
+            </div>
+          </div>
+          <a href="/login" id="user-pill" class="user-pill">Sign In</a>
+        </div>
+      </header>
+
+      <main id="main-content" class="bento-main">
+        <div id="status-banner" class="status-banner" hidden>
+          <p id="status-banner-text"></p>
+          <div class="status-banner-actions">
+            <button type="button" id="btn-banner-retry" class="btn btn-secondary btn-sm">Retry GPS</button>
+            <button type="button" id="btn-banner-search" class="btn btn-primary btn-sm">Search City</button>
+          </div>
+        </div>
+
+        <!-- Clean 4-Card Live Telemetry Strip -->
+        <section class="kpi-grid" aria-label="Real-time environmental telemetry">
+          <article class="card kpi-card" data-metric="temperature">
+            <header class="kpi-header">
+              <div class="kpi-title-group">
+                <span class="kpi-icon temp-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0Z" /></svg>
+                </span>
+                <h2>Air Temperature</h2>
+              </div>
+              <span id="temp-badge" class="badge badge-neutral">—</span>
+            </header>
+            <div class="kpi-value-row">
+              <p class="kpi-value" id="val-temp">—</p>
+              <div class="sparkline-wrap" id="spark-temp" aria-hidden="true"></div>
+            </div>
+            <dl class="kpi-details">
+              <div><dt>Soil Surface</dt><dd id="val-soil-temp">—</dd></div>
+              <div><dt>Today Range</dt><dd id="val-temp-range">—</dd></div>
+            </dl>
+          </article>
+
+          <article class="card kpi-card" data-metric="soil-moisture">
+            <header class="kpi-header">
+              <div class="kpi-title-group">
+                <span class="kpi-icon soil-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" /></svg>
+                </span>
+                <h2>Soil Moisture</h2>
+              </div>
+              <span id="soil-badge" class="badge badge-neutral">—</span>
+            </header>
+            <div class="kpi-value-row">
+              <p class="kpi-value" id="val-soil-moisture">—</p>
+              <div class="sparkline-wrap" id="spark-soil" aria-hidden="true"></div>
+            </div>
+            <div class="moisture-meter">
+              <div class="meter-track"><div id="soil-meter-fill" class="meter-fill" style="width: 0%"></div></div>
+              <div class="meter-labels"><span>Dry &lt;15%</span><span>Optimal 20–38%</span><span>Wet &gt;42%</span></div>
+            </div>
+            <dl class="kpi-details">
+              <div><dt>Topsoil (0–1 cm)</dt><dd id="val-soil-vwc">—</dd></div>
+              <div><dt>Subsurface (1–3 cm)</dt><dd id="val-soil-sub">—</dd></div>
+            </dl>
+          </article>
+
+          <article class="card kpi-card" data-metric="humidity">
+            <header class="kpi-header">
+              <div class="kpi-title-group">
+                <span class="kpi-icon humidity-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05Z" /></svg>
+                </span>
+                <h2>Humidity</h2>
+              </div>
+              <span id="humidity-badge" class="badge badge-neutral">—</span>
+            </header>
+            <div class="kpi-value-row">
+              <p class="kpi-value" id="val-humidity">—</p>
+              <div class="sparkline-wrap" id="spark-humidity" aria-hidden="true"></div>
+            </div>
+            <dl class="kpi-details">
+              <div><dt>Wind Speed</dt><dd id="val-wind">—</dd></div>
+              <div><dt>Dew Point</dt><dd id="val-dew-point">—</dd></div>
+            </dl>
+          </article>
+
+          <article class="card kpi-card" data-metric="rainfall">
+            <header class="kpi-header">
+              <div class="kpi-title-group">
+                <span class="kpi-icon rain-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" /><path d="M8 19v2M12 17v2M16 19v2" /></svg>
+                </span>
+                <h2>Rainfall &amp; Chance</h2>
+              </div>
+              <span id="rain-badge" class="badge badge-neutral">—</span>
+            </header>
+            <div class="kpi-value-row">
+              <div class="rain-value-pair">
+                <p class="kpi-value" id="val-rain">—</p>
+                <p class="rain-prob-pill" id="val-rain-prob">—% chance</p>
+              </div>
+              <div class="sparkline-wrap" id="spark-rain" aria-hidden="true"></div>
+            </div>
+            <dl class="kpi-details">
+              <div><dt>24h Total / Peak</dt><dd id="val-rain-24h">—</dd></div>
+              <div><dt>7-Day Total</dt><dd id="val-rain-7d">—</dd></div>
+            </dl>
+          </article>
+        </section>
+
+        <!-- Full-Width Clean 24-Hour Interactive Chart -->
+        <article class="card chart-card">
+          <header class="card-header">
+            <div>
+              <h2>24-Hour Interactive Telemetry Trend</h2>
+              <p class="card-subtitle">Hover or tap any hour to inspect exact readings</p>
+            </div>
+            <div class="chart-tabs" role="tablist" aria-label="Select telemetry chart metric">
+              <button type="button" role="tab" aria-selected="true" data-chart-metric="temperature" class="tab-btn active">Temp</button>
+              <button type="button" role="tab" aria-selected="false" data-chart-metric="soilMoisture" class="tab-btn">Soil Moisture</button>
+              <button type="button" role="tab" aria-selected="false" data-chart-metric="humidity" class="tab-btn">Humidity</button>
+              <button type="button" role="tab" aria-selected="false" data-chart-metric="rainfall" class="tab-btn">Rainfall &amp; %</button>
+            </div>
+          </header>
+          <figure class="chart-figure">
+            <div id="telemetry-chart" class="chart-container" role="img" aria-label="24-hour telemetry chart"></div>
+            <figcaption id="chart-caption" class="chart-caption">Showing next 24 hours of air temperature.</figcaption>
+          </figure>
+        </article>
+      </main>
+
+      <footer class="app-footer">
+        <p>AgroPulse · Clean multi-route view · Need deeper analysis? Visit <a href="/risk">Farm Risk Center</a> or <a href="/forecast">7-Day Forecast</a></p>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Manual Location Search Dialog -->
+  <dialog id="dialog-location" aria-labelledby="dialog-location-title">
+    <div class="dialog-header">
+      <h2 id="dialog-location-title">Select Field Location</h2>
+      <button type="button" class="btn btn-ghost btn-icon" data-close-dialog aria-label="Close location dialog">✕</button>
+    </div>
+    <form id="form-location-search" class="dialog-body">
+      <div class="form-field">
+        <label for="input-city-search">Search city, town, or farm region</label>
+        <div class="search-row">
+          <input id="input-city-search" type="search" placeholder="e.g. Pune, Fresno, Nairobi" autocomplete="off" required>
+          <button type="submit" class="btn btn-primary">Search</button>
+        </div>
+      </div>
+      <div id="city-search-results" class="search-results" aria-live="polite"></div>
+      <hr class="divider">
+      <button type="button" id="btn-dialog-gps" class="btn btn-secondary">Use Current Device GPS</button>
+    </form>
+  </dialog>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const { describeWmoCode, searchLocations } = window.AgroProviders;
+      const { renderSparkline, renderHourlyChart } = window.AgroCharts;
+      const {
+        getUnitSystem,
+        formatTemp,
+        wireThemeAndUnitButtons,
+        loadTelemetry,
+        renderLocationChip,
+        saveLocation,
+      } = window.AgroCommon;
+
+      let currentSnapshot = null;
+      let chartMetric = 'temperature';
+
+      const setBadge = (id, text, variant) => {
+        const el = document.getElementById(id);
+        el.textContent = text;
+        el.className = `badge badge-${variant}`;
+      };
+
+      const computeDewPointC = (t, h) => {
+        if (t == null || h == null || h <= 0) return null;
+        const g = Math.log(h / 100) + (17.625 * t) / (243.04 + t);
+        return (243.04 * g) / (17.625 - g);
+      };
+
+      function renderChart() {
+        if (!currentSnapshot) return;
+        const unit = getUnitSystem();
+        renderHourlyChart(document.getElementById('telemetry-chart'), currentSnapshot.hourly24h, chartMetric, unit);
+        const captions = {
+          temperature: `Showing next 24 hours of air temperature (°${unit}).`,
+          soilMoisture: 'Showing next 24 hours of topsoil volumetric moisture (%).',
+          humidity: 'Showing next 24 hours of relative humidity (%).',
+          rainfall: 'Showing next 24 hours of rainfall volume (mm bars) and chance (% dashed curve).',
+        };
+        document.getElementById('chart-caption').textContent = captions[chartMetric] || '';
+      }
+
+      function render(loc, snap) {
+        currentSnapshot = snap;
+        renderLocationChip(loc, snap);
+        const c = snap.current;
+        const hourly = snap.hourly24h ?? [];
+        const unit = getUnitSystem();
+
+        const wmo = describeWmoCode(c.weatherCode);
+        document.getElementById('weather-condition-icon').textContent = wmo.icon;
+        document.getElementById('weather-condition-text').textContent = wmo.label;
+
+        // Temp
+        document.getElementById('val-temp').textContent = formatTemp(c.temperatureC, unit);
+        document.getElementById('val-soil-temp').textContent = formatTemp(c.soilTemperatureC, unit);
+        document.getElementById('val-temp-range').textContent = `${formatTemp(c.tempMinTodayC, unit)} / ${formatTemp(c.tempMaxTodayC, unit)}`;
+        setBadge('temp-badge', c.temperatureC <= 4 ? 'Frost Risk' : c.temperatureC >= 35 ? 'Heat Stress' : 'Optimal', c.temperatureC <= 4 ? 'alert' : c.temperatureC >= 35 ? 'warn' : 'ok');
+        renderSparkline(document.getElementById('spark-temp'), hourly.map((h) => h.temperatureC), 'var(--color-temp)');
+
+        // Soil Moisture
+        const vwc = c.soilMoistureVwc;
+        const pct = vwc != null ? vwc * 100 : null;
+        document.getElementById('val-soil-moisture').textContent = pct != null ? `${pct.toFixed(1)}%` : '—';
+        document.getElementById('val-soil-vwc').textContent = vwc != null ? `${vwc.toFixed(3)} m³/m³` : '—';
+        document.getElementById('val-soil-sub').textContent = c.subsurfaceMoistureVwc != null ? `${(c.subsurfaceMoistureVwc * 100).toFixed(1)}%` : '—';
+        document.getElementById('soil-meter-fill').style.width = `${pct != null ? Math.min(100, (pct / 50) * 100) : 0}%`;
+        setBadge('soil-badge', pct < 15 ? 'Dry · Irrigate' : pct <= 38 ? 'Optimal' : 'Saturated', pct < 15 ? 'alert' : pct <= 38 ? 'ok' : 'warn');
+        renderSparkline(document.getElementById('spark-soil'), hourly.map((h) => (h.soilMoistureVwc != null ? h.soilMoistureVwc * 100 : null)), 'var(--color-soil)');
+
+        // Humidity
+        document.getElementById('val-humidity').textContent = c.humidityPct != null ? `${Math.round(c.humidityPct)}%` : '—';
+        document.getElementById('val-wind').textContent = c.windSpeedKmh != null ? `${c.windSpeedKmh.toFixed(1)} km/h` : '—';
+        document.getElementById('val-dew-point').textContent = formatTemp(computeDewPointC(c.temperatureC, c.humidityPct), unit);
+        setBadge('humidity-badge', c.humidityPct >= 85 ? 'High' : c.humidityPct < 30 ? 'Dry Air' : 'Balanced', c.humidityPct >= 85 || c.humidityPct < 30 ? 'warn' : 'ok');
+        renderSparkline(document.getElementById('spark-humidity'), hourly.map((h) => h.humidityPct), 'var(--color-humidity)');
+
+        // Rainfall
+        const rainNow = c.rainfallMm ?? 0;
+        const rainProbNow = Math.round(c.rainProbNowPct ?? 0);
+        const rainPeak = Math.round(c.peakRainProb24hPct ?? 0);
+        document.getElementById('val-rain').textContent = `${rainNow.toFixed(1)} mm`;
+        document.getElementById('val-rain-prob').textContent = `${rainProbNow}% chance now`;
+        document.getElementById('val-rain-24h').textContent = `${(c.rainNext24hMm ?? 0).toFixed(1)} mm / ${rainPeak}%`;
+        document.getElementById('val-rain-7d').textContent = `${(c.rain7dMm ?? 0).toFixed(1)} mm`;
+        setBadge('rain-badge', rainNow > 0 ? 'Raining Now' : rainPeak >= 50 ? 'Rain Expected' : 'Dry Window', rainNow > 0 || rainPeak >= 50 ? 'ok' : 'neutral');
+        const rainSeries = hourly.some((h) => (h.rainfallMm ?? 0) > 0) ? hourly.map((h) => h.rainfallMm ?? 0) : hourly.map((h) => h.rainProbPct ?? 0);
+        renderSparkline(document.getElementById('spark-rain'), rainSeries, 'var(--color-rain)');
+
+        renderChart();
+      }
+
+      async function refresh(forceGps = false) {
+        const banner = document.getElementById('status-banner');
+        banner.hidden = true;
+        try {
+          const { location, snapshot } = await loadTelemetry({ forceGps });
+          render(location, snapshot);
+        } catch (err) {
+          document.getElementById('status-banner-text').textContent = err.message;
+          banner.hidden = false;
+        }
+      }
+
+      wireThemeAndUnitButtons(() => {
+        if (currentSnapshot) render(window.AgroCommon.getSavedLocation(), currentSnapshot);
+      });
+
+      document.getElementById('btn-refresh').addEventListener('click', () => refresh(false));
+      document.getElementById('btn-banner-retry').addEventListener('click', () => refresh(true));
+
+      document.querySelectorAll('[data-chart-metric]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-chart-metric]').forEach((b) => {
+            b.classList.remove('active');
+            b.setAttribute('aria-selected', 'false');
+          });
+          btn.classList.add('active');
+          btn.setAttribute('aria-selected', 'true');
+          chartMetric = btn.dataset.chartMetric;
+          renderChart();
+        });
+      });
+
+      const dialog = document.getElementById('dialog-location');
+      document.getElementById('btn-location').addEventListener('click', () => dialog.showModal());
+      document.getElementById('btn-banner-search').addEventListener('click', () => dialog.showModal());
+      document.querySelectorAll('[data-close-dialog]').forEach((b) => b.addEventListener('click', () => b.closest('dialog')?.close()));
+      document.getElementById('btn-dialog-gps').addEventListener('click', () => { dialog.close(); refresh(true); });
+
+      document.getElementById('form-location-search').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const box = document.getElementById('city-search-results');
+        box.textContent = 'Searching…';
+        try {
+          const results = await searchLocations(document.getElementById('input-city-search').value);
+          if (!results.length) { box.textContent = 'No locations found.'; return; }
+          box.replaceChildren(...results.map((loc) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn search-result-btn';
+            btn.textContent = `${loc.name} (${loc.latitude.toFixed(2)}°, ${loc.longitude.toFixed(2)}°)`;
+            btn.addEventListener('click', () => {
+              saveLocation(loc);
+              dialog.close();
+              refresh(false);
+            });
+            return btn;
+          }));
+        } catch (err) {
+          box.textContent = err.message;
+        }
+      });
+
+      refresh(false);
+    });
+  </script>
+  <script type="module">
+    import { getAuthState, signOutUser } from './js/auth-db.js';
+    const userPill = document.getElementById('user-pill');
+    getAuthState((user) => {
+      if (user) {
+        userPill.textContent = `${user.displayName || user.email} · Sign Out`;
+        userPill.href = '#';
+        userPill.addEventListener('click', async (e) => {
+          e.preventDefault();
+          await signOutUser();
+          window.location.href = '/login';
+        }, { once: true });
+      }
+    });
+  </script>
+</body>
+</html>

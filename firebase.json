@@ -1,0 +1,25 @@
+{
+  "hosting": {
+    "public": ".",
+    "cleanUrls": true,
+    "trailingSlash": false,
+    "ignore": [
+      "firebase.json",
+      "firestore.rules",
+      "server.py",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      { "source": "/", "destination": "/dashboard.html" },
+      { "source": "/dashboard", "destination": "/dashboard.html" },
+      { "source": "/login", "destination": "/login.html" },
+      { "source": "/risk", "destination": "/risk.html" },
+      { "source": "/forecast", "destination": "/forecast.html" },
+      { "source": "/hardware", "destination": "/hardware.html" }
+    ]
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  }
+}

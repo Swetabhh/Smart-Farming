@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <script>
+    try {
+      const saved = localStorage.getItem('color-scheme');
+      if (saved === 'light' || saved === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch {}
+  </script>
+  <title>Sign In | AgroPulse Smart Farming</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="auth-page">
+  <main class="auth-card" aria-labelledby="auth-heading">
+    <div class="auth-brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22v-9" />
+          <path d="M12 13C12 7.5 16.5 4 21 4c0 4.5-3.5 9-9 9Z" />
+          <path d="M12 13C12 8.5 8 5 3 5c0 4.5 3.5 8 9 8Z" />
+        </svg>
+      </span>
+      <div>
+        <h1 id="auth-heading">AgroPulse</h1>
+        <p class="card-subtitle">Smart Farming Command Center</p>
+      </div>
+    </div>
+
+    <div id="config-notice" class="auth-notice" hidden>
+      <strong>Firebase setup needed:</strong> Add your project keys in <code>js/firebase-config.js</code> to enable live Email/Password and Google Sign-In. You can still browse the dashboard at <a href="/dashboard">/dashboard</a>.
+    </div>
+
+    <div id="auth-feedback" class="auth-notice" role="alert" hidden></div>
+
+    <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+      <button type="button" role="tab" id="tab-signin" aria-selected="true" class="tab-btn active">Sign In</button>
+      <button type="button" role="tab" id="tab-signup" aria-selected="false" class="tab-btn">Create Account</button>
+    </div>
+
+    <form id="auth-form" class="auth-form">
+      <div id="field-name" class="form-field" hidden>
+        <label for="input-name">Full Name</label>
+        <input id="input-name" type="text" autocomplete="name" placeholder="e.g. Aarav Patel">
+      </div>
+
+      <div class="form-field">
+        <label for="input-email">Email Address</label>
+        <input id="input-email" type="email" autocomplete="email" placeholder="farmer@example.com" required>
+      </div>
+
+      <div class="form-field">
+        <label for="input-password">Password</label>
+        <input id="input-password" type="password" autocomplete="current-password" minlength="6" placeholder="••••••••" required>
+      </div>
+
+      <div class="auth-links">
+        <button type="button" id="btn-forgot" class="link-btn">Forgot password?</button>
+        <a href="/dashboard">Skip to dashboard →</a>
+      </div>
+
+      <button type="submit" id="btn-submit" class="btn btn-primary full-width">
+        Sign In
+      </button>
+    </form>
+
+    <div class="auth-divider">or continue with</div>
+
+    <button type="button" id="btn-google" class="btn btn-secondary full-width">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"/>
+      </svg>
+      <span>Sign in with Google</span>
+    </button>
+  </main>
+
+  <script type="module">
+    import {
+      isFirebaseConfigured,
+      getAuthState,
+      signInWithEmail,
+      signUpWithEmail,
+      signInWithGoogle,
+      sendPasswordReset,
+    } from './js/auth-db.js';
+
+    const tabSignIn = document.getElementById('tab-signin');
+    const tabSignUp = document.getElementById('tab-signup');
+    const fieldName = document.getElementById('field-name');
+    const inputName = document.getElementById('input-name');
+    const inputEmail = document.getElementById('input-email');
+    const inputPassword = document.getElementById('input-password');
+    const btnSubmit = document.getElementById('btn-submit');
+    const btnGoogle = document.getElementById('btn-google');
+    const btnForgot = document.getElementById('btn-forgot');
+    const authForm = document.getElementById('auth-form');
+    const feedback = document.getElementById('auth-feedback');
+    const configNotice = document.getElementById('config-notice');
+
+    let mode = 'signin';
+
+    if (!isFirebaseConfigured) {
+      configNotice.hidden = false;
+    }
+
+    getAuthState((user, configured) => {
+      if (configured && user) {
+        window.location.href = '/dashboard';
+      }
+    });
+
+    function showFeedback(message, type = 'error') {
+      feedback.textContent = message;
+      feedback.className = `auth-notice ${type === 'ok' ? 'is-ok' : 'is-error'}`;
+      feedback.hidden = false;
+    }
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      const isSignUp = mode === 'signup';
+      tabSignIn.classList.toggle('active', !isSignUp);
+      tabSignUp.classList.toggle('active', isSignUp);
+      tabSignIn.setAttribute('aria-selected', String(!isSignUp));
+      tabSignUp.setAttribute('aria-selected', String(isSignUp));
+      fieldName.hidden = !isSignUp;
+      inputPassword.setAttribute('autocomplete', isSignUp ? 'new-password' : 'current-password');
+      btnSubmit.textContent = isSignUp ? 'Create Account' : 'Sign In';
+      feedback.hidden = true;
+    }
+
+    tabSignIn.addEventListener('click', () => setMode('signin'));
+    tabSignUp.addEventListener('click', () => setMode('signup'));
+
+    authForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      feedback.hidden = true;
+      btnSubmit.disabled = true;
+      try {
+        if (mode === 'signup') {
+          await signUpWithEmail(inputEmail.value.trim(), inputPassword.value, inputName.value.trim());
+        } else {
+          await signInWithEmail(inputEmail.value.trim(), inputPassword.value);
+        }
+        window.location.href = '/dashboard';
+      } catch (err) {
+        showFeedback(err.message);
+      } finally {
+        btnSubmit.disabled = false;
+      }
+    });
+
+    btnGoogle.addEventListener('click', async () => {
+      feedback.hidden = true;
+      try {
+        await signInWithGoogle();
+        window.location.href = '/dashboard';
+      } catch (err) {
+        showFeedback(err.message);
+      }
+    });
+
+    btnForgot.addEventListener('click', async () => {
+      const email = inputEmail.value.trim();
+      if (!email) {
+        showFeedback('Enter your email address first, then click Forgot password.');
+        return;
+      }
+      try {
+        await sendPasswordReset(email);
+        showFeedback(`Password reset link sent to ${email}.`, 'ok');
+      } catch (err) {
+        showFeedback(err.message);
+      }
+    });
+  </script>
+</body>
+</html>

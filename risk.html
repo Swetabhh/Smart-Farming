@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <script>
+    try {
+      const saved = localStorage.getItem('color-scheme');
+      if (saved === 'light' || saved === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch {}
+  </script>
+  <title>Farm Risk Center | AgroPulse Smart Farming</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="js/providers.js"></script>
+  <script defer src="js/risk-engine.js"></script>
+  <script defer src="js/common.js"></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to farm risk content</a>
+
+  <div class="command-shell">
+    <aside class="icon-rail" aria-label="Primary navigation">
+      <a href="/dashboard" class="rail-brand" title="AgroPulse">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22v-9" />
+            <path d="M12 13C12 7.5 16.5 4 21 4c0 4.5-3.5 9-9 9Z" />
+            <path d="M12 13C12 8.5 8 5 3 5c0 4.5 3.5 8 9 8Z" />
+          </svg>
+        </span>
+      </a>
+
+      <nav class="rail-nav" aria-label="Pages">
+        <a href="/dashboard" class="rail-btn" title="Dashboard" aria-label="Dashboard">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+        </a>
+        <a href="/risk" class="rail-btn is-active" aria-current="page" title="Farm Risk Center" aria-label="Farm Risk Center">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+            <path d="M12 8v4M12 16h.01" />
+          </svg>
+        </a>
+        <a href="/forecast" class="rail-btn" title="7-Day Forecast & Advisory" aria-label="Forecast and Advisory">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" />
+            <path d="M16 2v4M8 2v4M3 10h18" />
+          </svg>
+        </a>
+        <a href="/hardware" class="rail-btn" title="Hardware Node Setup" aria-label="Hardware Node Setup">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="4" y="4" width="16" height="16" rx="2" />
+            <rect x="9" y="9" width="6" height="6" />
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3" />
+          </svg>
+        </a>
+      </nav>
+
+      <div class="rail-footer">
+        <button type="button" id="btn-unit-toggle" class="rail-btn rail-text-btn" aria-pressed="false" title="Toggle °C / °F">°C</button>
+        <button type="button" id="btn-theme-toggle" class="rail-btn" aria-label="Toggle color theme" title="Toggle Theme">
+          <span class="theme-icon-light" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+          </span>
+          <span class="theme-icon-dark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />
+            </svg>
+          </span>
+        </button>
+        <button type="button" id="btn-refresh" class="rail-btn rail-btn-accent" aria-label="Recalculate farm risks" title="Refresh Risks">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <path d="M21 3v6h-6" />
+          </svg>
+        </button>
+      </div>
+    </aside>
+
+    <div class="command-content">
+      <header class="command-header">
+        <div class="header-title-block">
+          <div class="title-row">
+            <h1 id="risk-title" tabindex="-1">Farm Risk Center</h1>
+            <a href="/hardware" id="btn-source-badge" class="source-pill" style="text-decoration:none;">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="source-label">Weather API · Live</span>
+            </a>
+          </div>
+          <p class="location-line">
+            <strong id="location-name">Loading field…</strong>
+            <span aria-hidden="true">·</span>
+            <span id="location-coords" class="mono">—</span>
+            <span aria-hidden="true">·</span>
+            <span id="last-updated">Last synced: —</span>
+          </p>
+        </div>
+
+        <div class="header-actions-row">
+          <button type="button" id="btn-save-snapshot" class="btn btn-primary btn-sm">Save Snapshot to Firestore</button>
+          <a href="/login" id="user-pill" class="user-pill">Sign In</a>
+        </div>
+      </header>
+
+      <main id="main-content" class="bento-main">
+        <div id="risk-notice" class="status-banner" hidden>
+          <p id="risk-notice-text"></p>
+        </div>
+
+        <!-- 4 Core Farm Risk Cards -->
+        <section class="risk-grid" aria-label="Real-time farm risk indices">
+          <article class="card risk-card" id="card-disease">
+            <header class="kpi-header">
+              <h2>Disease Risk (Fungal / Blight)</h2>
+              <span id="badge-disease" class="badge badge-neutral">—</span>
+            </header>
+            <div class="risk-score-row">
+              <p class="risk-score" id="score-disease">—</p>
+              <span class="risk-scale">/ 100</span>
+            </div>
+            <div class="risk-bar-track"><div class="risk-bar-fill" id="bar-disease" style="width:0%"></div></div>
+            <p class="risk-summary" id="summary-disease">Calculating risk from humidity, dew spread, and rainfall…</p>
+            <div class="factor-pills" id="factors-disease"></div>
+          </article>
+
+          <article class="card risk-card" id="card-pest">
+            <header class="kpi-header">
+              <h2>Pest Activity</h2>
+              <span id="badge-pest" class="badge badge-neutral">—</span>
+            </header>
+            <div class="risk-score-row">
+              <p class="risk-score" id="score-pest">—</p>
+              <span class="risk-scale">/ 100</span>
+            </div>
+            <div class="risk-bar-track"><div class="risk-bar-fill" id="bar-pest" style="width:0%"></div></div>
+            <p class="risk-summary" id="summary-pest">Calculating insect and mite breeding pressure…</p>
+            <div class="factor-pills" id="factors-pest"></div>
+          </article>
+
+          <article class="card risk-card" id="card-heat">
+            <header class="kpi-header">
+              <h2>Heat Stress</h2>
+              <span id="badge-heat" class="badge badge-neutral">—</span>
+            </header>
+            <div class="risk-score-row">
+              <p class="risk-score" id="score-heat">—</p>
+              <span class="risk-scale">/ 100</span>
+            </div>
+            <div class="risk-bar-track"><div class="risk-bar-fill" id="bar-heat" style="width:0%"></div></div>
+            <p class="risk-summary" id="summary-heat">Calculating canopy heat index and soil surface load…</p>
+            <div class="factor-pills" id="factors-heat"></div>
+          </article>
+
+          <article class="card risk-card" id="card-flood">
+            <header class="kpi-header">
+              <h2>Flood &amp; Waterlogging Risk</h2>
+              <span id="badge-flood" class="badge badge-neutral">—</span>
+            </header>
+            <div class="risk-score-row">
+              <p class="risk-score" id="score-flood">—</p>
+              <span class="risk-scale">/ 100</span>
+            </div>
+            <div class="risk-bar-track"><div class="risk-bar-fill" id="bar-flood" style="width:0%"></div></div>
+            <p class="risk-summary" id="summary-flood">Calculating soil saturation and rainfall runoff potential…</p>
+            <div class="factor-pills" id="factors-flood"></div>
+          </article>
+        </section>
+
+        <!-- Saved Firestore Risk History -->
+        <article class="card">
+          <header class="card-header">
+            <div>
+              <h2>Saved Risk Snapshots (Cloud Firestore)</h2>
+              <p class="card-subtitle">Private history tied to your signed-in Firebase account</p>
+            </div>
+          </header>
+          <div class="table-wrap">
+            <table class="forecast-table">
+              <caption class="visually-hidden">Saved farm risk snapshots</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Date / Time</th>
+                  <th scope="col">Location</th>
+                  <th scope="col">Disease</th>
+                  <th scope="col">Pest</th>
+                  <th scope="col">Heat</th>
+                  <th scope="col">Flood</th>
+                </tr>
+              </thead>
+              <tbody id="snapshots-tbody">
+                <tr><td colspan="6">Sign in via <a href="/login" style="color:var(--accent-primary);">/login</a> (with Firebase configured) to save and view cloud snapshots.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </main>
+
+      <footer class="app-footer">
+        <p>AgroPulse Risk Center · Powered by live Open-Meteo telemetry &amp; Cloud Firestore</p>
+      </footer>
+    </div>
+  </div>
+
+  <script type="module">
+    import { getAuthState, signOutUser, saveRiskSnapshot, loadRiskSnapshots } from './js/auth-db.js';
+
+    const { wireThemeAndUnitButtons, loadTelemetry, renderLocationChip } = window.AgroCommon;
+    const { computeFarmRisks } = window.AgroRisk;
+
+    let currentUser = null;
+    let latestState = null;
+
+    function showNotice(msg) {
+      const el = document.getElementById('risk-notice');
+      document.getElementById('risk-notice-text').textContent = msg;
+      el.hidden = false;
+    }
+
+    function renderRiskCard(key, data) {
+      const card = document.getElementById(`card-${key}`);
+      card.className = `card risk-card is-${data.variant}`;
+      const badge = document.getElementById(`badge-${key}`);
+      badge.textContent = data.level;
+      badge.className = `badge badge-${data.variant}`;
+      document.getElementById(`score-${key}`).textContent = String(data.score);
+      const bar = document.getElementById(`bar-${key}`);
+      bar.style.width = `${data.score}%`;
+      bar.className = `risk-bar-fill is-${data.variant}`;
+      document.getElementById(`summary-${key}`).textContent = data.summary;
+
+      const pills = data.factors.map((f) => {
+        const span = document.createElement('span');
+        span.className = 'factor-pill';
+        span.textContent = f;
+        return span;
+      });
+      document.getElementById(`factors-${key}`).replaceChildren(...pills);
+    }
+
+    async function refresh() {
+      try {
+        const { location, snapshot } = await loadTelemetry();
+        renderLocationChip(location, snapshot);
+        const risks = computeFarmRisks(snapshot);
+        latestState = { location, snapshot, risks };
+        renderRiskCard('disease', risks.diseaseRisk);
+        renderRiskCard('pest', risks.pestRisk);
+        renderRiskCard('heat', risks.heatRisk);
+        renderRiskCard('flood', risks.floodRisk);
+      } catch (err) {
+        showNotice(err.message);
+      }
+    }
+
+    async function renderSnapshots() {
+      const tbody = document.getElementById('snapshots-tbody');
+      if (!currentUser) return;
+      try {
+        const items = await loadRiskSnapshots(currentUser.uid, 10);
+        if (!items.length) {
+          tbody.replaceChildren();
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 6;
+          td.textContent = 'No snapshots saved yet. Click "Save Snapshot to Firestore" above.';
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+        const rows = items.map((s) => {
+          const tr = document.createElement('tr');
+          const cells = [
+            new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(s.createdAt)),
+            s.locationName,
+            `${s.diseaseRisk?.score ?? '—'} (${s.diseaseRisk?.level ?? ''})`,
+            `${s.pestRisk?.score ?? '—'} (${s.pestRisk?.level ?? ''})`,
+            `${s.heatRisk?.score ?? '—'} (${s.heatRisk?.level ?? ''})`,
+            `${s.floodRisk?.score ?? '—'} (${s.floodRisk?.level ?? ''})`,
+          ];
+          cells.forEach((text) => {
+            const td = document.createElement('td');
+            td.textContent = text;
+            tr.appendChild(td);
+          });
+          return tr;
+        });
+        tbody.replaceChildren(...rows);
+      } catch (err) {
+        showNotice(`Unable to load snapshots: ${err.message}`);
+      }
+    }
+
+    document.getElementById('btn-save-snapshot').addEventListener('click', async () => {
+      if (!currentUser) {
+        showNotice('Please sign in at /login (with Firebase configured) to save risk snapshots.');
+        return;
+      }
+      if (!latestState) return;
+      const { location, snapshot, risks } = latestState;
+      const c = snapshot.current;
+      try {
+        await saveRiskSnapshot(currentUser.uid, {
+          locationName: location.name,
+          temperatureC: Number(c.temperatureC ?? 0),
+          soilMoisturePct: Number(((c.soilMoistureVwc ?? 0) * 100).toFixed(1)),
+          humidityPct: Number(c.humidityPct ?? 0),
+          rainfallMm: Number(c.rainfallMm ?? 0),
+          diseaseRisk: { score: risks.diseaseRisk.score, level: risks.diseaseRisk.level },
+          pestRisk: { score: risks.pestRisk.score, level: risks.pestRisk.level },
+          heatRisk: { score: risks.heatRisk.score, level: risks.heatRisk.level },
+          floodRisk: { score: risks.floodRisk.score, level: risks.floodRisk.level },
+        });
+        await renderSnapshots();
+      } catch (err) {
+        showNotice(err.message);
+      }
+    });
+
+    getAuthState((user) => {
+      currentUser = user;
+      const pill = document.getElementById('user-pill');
+      if (user) {
+        pill.textContent = `${user.displayName || user.email} · Sign Out`;
+        pill.href = '#';
+        pill.addEventListener('click', async (e) => {
+          e.preventDefault();
+          await signOutUser();
+          window.location.href = '/login';
+        }, { once: true });
+        renderSnapshots();
+      }
+    });
+
+    wireThemeAndUnitButtons();
+    document.getElementById('btn-refresh').addEventListener('click', refresh);
+    refresh();
+  </script>
+</body>
+</html>
